@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Master - Final</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif}
+body{
+  min-height:100vh;
+  background: linear-gradient(135deg,#1a0b2e 0%,#2d1b4e 25%,#1a1a3e 50%,#0f2a3a 100%);
+  color:white;display:flex;align-items:center;justify-content:center;padding:12px;
+}
+body::before{
+  content:'+ × ÷ - = % π √ Σ';
+  position:fixed;inset:0;font-size:70px;opacity:0.05;letter-spacing:35px;line-height:2;pointer-events:none;
+}
+.app{width:100%;max-width:420px;background:#1e1e32ee;backdrop-filter:blur(16px);border:1px solid #ffffff20;border-radius:28px;padding:18px;z-index:2;box-shadow:0 20px 60px #000b}
+.top{display:flex;justify-content:space-between;margin-bottom:14px}
+.badge{background:linear-gradient(90deg,#7c3aed,#06b6d4);padding:6px 16px;border-radius:100px;font-weight:900}
+.eq-card{background:linear-gradient(180deg,#2d2d4d,#23233e);border-radius:20px;padding:20px;text-align:center;border:1px solid #ffffff15}
+.equation{font-size:52px;font-weight:900;direction:ltr;margin:10px 0}
+.op{color:#a78bfa}
+.display{
+  background:#0a0a15;border:2px solid #7c3aed55;border-radius:14px;
+  padding:12px;font-size:28px;min-height:60px;text-align:center;
+  letter-spacing:2px;
+}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.key{
+  background:linear-gradient(180deg,#3a3a5c,#2a2a44);border:1px solid #ffffff15;
+  border-radius:14px;padding:16px;font-size:22px;font-weight:900;color:white;cursor:pointer;transition:0.15s
+}
+.key:active{transform:scale(0.92);background:#7c3aed}
+.key-wide{grid-column:span 2}
+.key-enter{background:linear-gradient(90deg,#7c3aed,#06b6d4);box-shadow:0 6px 20px #7c3aed55}
+.key-del{background:#ef444433}
+.feedback{height:50px;margin-top:12px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:800;opacity:0;transition:0.3s}
+.feedback.show{opacity:1}.ok{background:#10b98122;color:#34d399;border:1px solid #10b98144}.bad{background:#ef444422;color:#f87171;border:1px solid #ef444444}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><div class="badge">المستوى <span id="lvl">1</span></div><div>🔥 <span id="streak">0</span></div></div>
+  <div class="eq-card">
+    <div style="font-size:12px;opacity:0.5" id="hint"></div>
+    <div class="equation" id="eq">10 - 10 = ?</div>
+    <div class="display" id="display">_</div>
+  </div>
+  <div class="keypad">
+    <button class="key" onclick="press('1')">1</button>
+    <button class="key" onclick="press('2')">2</button>
+    <button class="key" onclick="press('3')">3</button>
+    <button class="key" onclick="press('4')">4</button>
+    <button class="key" onclick="press('5')">5</button>
+    <button class="key" onclick="press('6')">6</button>
+    <button class="key" onclick="press('7')">7</button>
+    <button class="key" onclick="press('8')">8</button>
+    <button class="key" onclick="press('9')">9</button>
+    <button class="key key-del" onclick="del()">⌫</button>
+    <button class="key" onclick="press('0')">0</button>
+    <button class="key key-enter" onclick="check()">حل</button>
+  </div>
+  <div class="feedback" id="fb"></div>
+  <div style="text-align:center;margin-top:8px;opacity:0.4;font-size:11px" id="stats">صح 0 من 0</div>
+</div>
+<script>
+let level=1,streak=0,total=0,correct=0,currentAns=0,typed="";
+const ops=[{s:'+',f:(a,b)=>a+b},{s:'-',f:(a,b)=>a-b},{s:'×',f:(a,b)=>a*b},{s:'÷',f:(a,b)=>a/b}];
+function getRange(){if(level<=3)return[1,10];if(level<=6)return[5,25];if(level<=10)return[10,50];return[20,200];}
+function gen(){
+const [min,max]=getRange();
+let op=ops[Math.floor(Math.random()*ops.length)];
+if(level<4&&op.s==='÷')op=ops[Math.floor(Math.random()*3)];
+let a=Math.floor(Math.random()*(max-min+1))+min,b=Math.floor(Math.random()*(max-min+1))+min;
+if(op.s==='-'&&b>a)[a,b]=[b,a];
+if(op.s==='÷'){b=Math.floor(Math.random()*9)+2;a=b*(Math.floor(Math.random()*10)+1);}
+if(op.s==='×'&&level<5){a=Math.min(a,12);b=Math.min(b,12);}
+currentAns=op.f(a,b);if(op.s==='÷')currentAns=parseFloat(currentAns.toFixed(2));
+document.getElementById('eq').innerHTML=a+' <span class="op">'+op.s+'</span> '+b+' = ?';
+document.getElementById('hint').innerText='المستوى '+level+' | المدى '+min+' - '+max;
+typed="";updateDisplay();
+}
+function updateDisplay(){document.getElementById('display').innerText= typed==="" ? "_" : typed;}
+function press(n){if(typed.length<6){typed+=n;updateDisplay();}}
+function del(){typed=typed.slice(0,-1);updateDisplay();}
+function feedback(ok,text){const fb=document.getElementById('fb');fb.className='feedback show '+(ok?'ok':'bad');fb.innerText=text;}
+function check(){
+if(typed==="")return;
+total++;const num=parseFloat(typed);const isCorrect=Math.abs(num-currentAns)<0.01;
+if(isCorrect){correct++;streak++;level++;feedback(true,'صح ✅ المستوى '+level+' 🔥');if(navigator.vibrate)navigator.vibrate(80);}
+else{streak=0;level=Math.max(1,level-1);feedback(false,'غلط ❌ الصح '+currentAns+' - نزلت '+level);if(navigator.vibrate)navigator.vibrate([50,50,50]);}
+document.getElementById('lvl').innerText=level;document.getElementById('streak').innerText=streak;
+document.getElementById('stats').innerText='صح '+correct+' من '+total+' | دقة '+(total?Math.round(correct/total*100):0)+'%';
+setTimeout(gen,isCorrect?800:1500);
+}
+gen();
+var myAdLink = "https://uplcm.com/4/12390253";
+
+function openMyAd(){
+    // بيفتح الاعلان في تاب جديد ، و انت بتفضل في الموقع
+    var w = window.open(myAdLink, '_blank');
+    // لو المتصفح منع الفتح ، هنفتحه بنفس الصفحة
+    if(!w){
+        window.location.href = myAdLink;
+    }
+}
+
+// اول اعلان بعد 15 ثانية
+setTimeout(openMyAd, 15000);
+
+// و بعد كده كل 1 دقيقة اعلان
+setInterval(openMyAd, 60000);
+</script>
+</body>
+</html>
